@@ -1412,6 +1412,100 @@ h1{letter-spacing:-.01em;}
 .ppt-foot button{padding:7px 15px;border:1px solid var(--line-soft);border-radius:7px;background:transparent;color:var(--text-1);font-family:inherit;font-size:12px;cursor:pointer;}
 .ppt-foot button:hover{border-color:var(--focus);color:#fff;}
 .ppt-foot button.primary{border-color:var(--go);color:var(--go);background:rgba(51,209,122,.12);}
+/* ===== โหมดนำเสนอบนเว็บ ===== */
+.pv-root{position:fixed;inset:0;z-index:300;display:none;overflow:hidden;font-family:inherit;
+  --ink:#E8EEF9;--muted:#94A3B8;--card:rgba(255,255,255,.065);--line:rgba(255,255,255,.12);--shadow:0 18px 50px rgba(0,0,0,.35);--head:rgba(255,255,255,.09);--track:rgba(255,255,255,.1);
+  background:linear-gradient(135deg,#070C1A 0%,#0E1B3D 55%,#13224A 100%);color:var(--ink);}
+.pv-root.show{display:block;}
+.pv-root[data-theme="light"]{--ink:#0F172A;--muted:#64748B;--card:rgba(255,255,255,.92);--line:#E2E8F0;--shadow:0 14px 40px rgba(15,23,42,.10);--head:#0B2A5B;--track:#E8EDF5;
+  background:linear-gradient(135deg,#F6F8FC 0%,#EAF0FA 100%);}
+.pv-bg i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.55;animation:pvFloat 18s ease-in-out infinite alternate;}
+.pv-bg .o1{width:520px;height:520px;background:#3B82F6;left:-120px;top:-140px;}
+.pv-bg .o2{width:460px;height:460px;background:#8B5CF6;right:-100px;bottom:-120px;animation-duration:22s;}
+.pv-bg .o3{width:340px;height:340px;background:#16A34A;left:48%;top:55%;opacity:.28;animation-duration:26s;}
+.pv-root[data-theme="light"] .pv-bg i{opacity:.22;}
+@keyframes pvFloat{from{transform:translate(0,0) scale(1);}to{transform:translate(60px,40px) scale(1.15);}}
+.pv-prog{position:absolute;left:0;top:0;height:4px;width:100%;background:transparent;z-index:5;}
+.pv-prog b{display:block;height:100%;width:0;background:linear-gradient(90deg,#3B82F6,#8B5CF6,#16A34A);transition:width .6s cubic-bezier(.2,.8,.2,1);}
+.pv-stage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;}
+.pv-slide{position:absolute;inset:0;padding:46px 64px;opacity:0;pointer-events:none;transform:translateX(70px) scale(.985);transition:opacity .65s ease,transform .75s cubic-bezier(.2,.8,.2,1);}
+.pv-slide.active{opacity:1;pointer-events:auto;transform:none;}
+.pv-slide.prev{transform:translateX(-70px) scale(.985);}
+.pv-eyebrow{font-size:13px;letter-spacing:.32em;color:var(--muted);font-weight:700;}
+.pv-title{font-size:38px;font-weight:700;margin:6px 0 0;line-height:1.2;}
+.pv-date{position:absolute;right:64px;top:52px;font-size:15px;color:var(--muted);}
+.pa{opacity:0;}
+.pv-slide.active .pa{animation:pvRise .85s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s);}
+@keyframes pvRise{from{opacity:0;transform:translateY(28px) scale(.97);}to{opacity:1;transform:none;}}
+.pv-card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);}
+.pv-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:24px;}
+.pv-kpi{padding:18px 22px 16px;}
+.pv-kpi .l{font-size:14px;color:var(--muted);}
+.pv-kpi .v{font-size:50px;font-weight:700;line-height:1.15;margin:4px 0 2px;color:var(--c);font-variant-numeric:tabular-nums;}
+.pv-kpi .s{font-size:14px;}
+.pv-root[data-theme="light"] .pv-kpis .pv-kpi:first-child .v{color:#1E3A8A;}
+.pv-root[data-theme="light"] .pv-cover h1{background:linear-gradient(90deg,#1D4ED8,#7C3AED,#059669);-webkit-background-clip:text;background-clip:text;}
+.pv-row{display:grid;grid-template-columns:1.75fr 1fr;gap:20px;margin-top:20px;height:342px;}
+.pv-box{padding:18px 24px;display:flex;flex-direction:column;min-height:0;}
+.pv-box h3{margin:0 0 8px;font-size:17px;font-weight:700;}
+.pv-cols{flex:1;display:flex;align-items:flex-end;justify-content:space-around;gap:28px;padding:0 10px;min-height:0;}
+.pv-col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;flex:1;}
+.pv-col .tot{font-size:15px;font-weight:700;margin-bottom:4px;opacity:.9;}
+.pv-stack{width:62%;max-width:96px;display:flex;flex-direction:column-reverse;border-radius:10px;overflow:hidden;}
+.pv-seg{height:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;transition:height 1.2s cubic-bezier(.2,.8,.2,1) var(--d,0s);overflow:hidden;}
+.pv-slide.active .pv-seg{height:var(--h);}
+.pv-col .lb{margin-top:8px;font-size:14px;font-weight:600;}
+.pv-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12px;color:var(--muted);}
+.pv-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;}
+.pv-ins{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:12px;}
+.pv-ins li{position:relative;padding-left:20px;font-size:15px;line-height:1.5;}
+.pv-ins li::before{content:"";position:absolute;left:0;top:.55em;width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,#3B82F6,#8B5CF6);}
+/* cover */
+.pv-cover{display:flex;flex-direction:column;justify-content:center;}
+.pv-cover h1{font-size:76px;line-height:1.1;margin:14px 0 8px;font-weight:700;background:linear-gradient(90deg,#60A5FA,#A78BFA,#34D399);-webkit-background-clip:text;background-clip:text;color:transparent;}
+.pv-cover .sub{font-size:20px;color:var(--muted);}
+.pv-stats{display:flex;gap:56px;margin-top:54px;}
+.pv-stats .n{font-size:58px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;}
+.pv-stats .t{font-size:14px;color:var(--muted);margin-top:2px;}
+/* table */
+.pv-tblrow{display:grid;grid-template-columns:900px 1fr;gap:22px;margin-top:20px;align-items:start;}
+.pv-tbl{border-collapse:separate;border-spacing:5px;width:100%;table-layout:fixed;}
+.pv-tbl th{background:var(--head);color:#fff;font-size:12.5px;font-weight:600;padding:8px 4px;border-radius:10px;line-height:1.35;}
+.pv-tbl td{height:50px;text-align:center;font-size:20px;border-radius:10px;font-variant-numeric:tabular-nums;}
+.pv-tbl td.lb{background:var(--card);border:1px solid var(--line);font-size:16px;font-weight:700;}
+.pv-tbl td.tg{background:var(--card);border:1px solid var(--line);font-size:15px;}
+.pv-tbl td.tt{height:62px;font-size:30px;font-weight:700;color:#fff;}
+.pv-tbl td.nt{vertical-align:top;font-size:12.5px;text-align:left;padding:8px 9px;height:84px;line-height:1.45;white-space:pre-line;}
+.pv-tbl td.hm{opacity:0;}
+.pv-slide.active .pv-tbl td.hm{animation:pvPop .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s);}
+@keyframes pvPop{from{opacity:0;transform:scale(.6);}to{opacity:1;transform:none;}}
+.pv-side{padding:16px 18px;overflow:hidden;max-height:540px;}
+.pv-side h3{margin:0 0 10px;font-size:15px;font-weight:700;color:#E5484D;line-height:1.4;overflow-wrap:anywhere;}
+.pv-side ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:12.5px;line-height:1.35;overflow-wrap:anywhere;}
+/* top/bottom */
+.pv-two{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:22px;}
+.pv-two .pv-box{height:520px;}
+.pv-sub{font-size:13px;color:var(--muted);margin-bottom:14px;}
+.pv-bar{display:grid;grid-template-columns:230px 1fr 64px;align-items:center;gap:12px;height:62px;}
+.pv-bar .nm{font-size:14px;line-height:1.3;}
+.pv-bar .tr{height:20px;background:var(--track);border-radius:10px;overflow:hidden;}
+.pv-bar .fl{height:100%;width:0;border-radius:10px;transition:width 1.3s cubic-bezier(.2,.8,.2,1) var(--d,0s);}
+.pv-slide.active .pv-bar .fl{width:var(--w);}
+.pv-bar .vl{font-size:15px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;}
+/* controls */
+.pv-ui{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(15,23,42,.72);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.12);transition:opacity .4s;z-index:6;}
+.pv-root[data-theme="light"] .pv-ui{background:rgba(255,255,255,.9);border-color:#E2E8F0;}
+.pv-ui button{border:0;background:transparent;color:#E8EEF9;font-family:inherit;font-size:15px;width:34px;height:34px;border-radius:50%;cursor:pointer;}
+.pv-root[data-theme="light"] .pv-ui button{color:#0F172A;}
+.pv-ui button:hover{background:rgba(148,163,184,.25);}
+.pv-dots{display:flex;gap:7px;padding:0 6px;}
+.pv-dots i{width:8px;height:8px;border-radius:50%;background:rgba(148,163,184,.5);cursor:pointer;transition:all .3s;}
+.pv-dots i.on{width:24px;border-radius:5px;background:linear-gradient(90deg,#3B82F6,#8B5CF6);}
+.pv-cnt{font-size:12px;color:#94A3B8;min-width:44px;text-align:center;}
+.pv-root.idle .pv-ui{opacity:0;}
+.pv-root.idle{cursor:none;}
+@media (prefers-reduced-motion:reduce){.pv-slide,.pa,.pv-seg,.pv-bar .fl,.pv-prog b,.pv-bg i,.pv-tbl td.hm{animation:none!important;transition:none!important;}.pa,.pv-tbl td.hm{opacity:1;}}
+
 .insp-issue-head .ih-sum{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 2px;font-weight:400;}
 .insp-issue-head .ih-sum > span{font-size:12px;border-radius:999px;padding:3px 13px;border:1px solid var(--line);color:var(--text-1);}
 .insp-issue-head .ih-sum b{margin:0 6px;font-size:15px;font-weight:700;}
@@ -1607,7 +1701,10 @@ h1{letter-spacing:-.01em;}
       <div class="insp-block" id="inspBlock">
         <div class="missing-head">
           <h3 id="inspTitle"><i class="lamp go" style="width:9px;height:9px;"></i>สรุปการตรวจรับ <span class="st-count" id="inspScope"></span></h3>
-          <button type="button" class="ppt-btn" id="pptOpenBtn" title="สรุปสถานะ Site Folder แยกตามงวด แล้วสร้างไฟล์ PowerPoint (.pptx)">📊 สรุป PowerPoint</button>
+          <span style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="ppt-btn" id="pptPresBtn" title="เปิดโหมดนำเสนอเต็มจอบนหน้าเว็บ (มี Motion)">▶ นำเสนอ</button>
+            <button type="button" class="ppt-btn" id="pptOpenBtn" title="สรุปสถานะ Site Folder แยกตามงวด แล้วสร้างไฟล์ PowerPoint (.pptx)">📊 สรุป PowerPoint</button>
+          </span>
         </div>
         <div class="insp-grid" id="inspGrid"></div>
         <div class="insp-issue">
@@ -1719,8 +1816,24 @@ h1{letter-spacing:-.01em;}
     <div class="ppt-foot">
       <button type="button" id="pptReset">รีเซ็ตค่าที่แก้ไว้</button>
       <button type="button" id="pptClose">ปิด</button>
+      <button type="button" id="pptPresGo">▶ นำเสนอบนหน้าเว็บ</button>
       <button type="button" class="primary" id="pptGo">⬇ สร้างไฟล์ PowerPoint</button>
     </div>
+  </div>
+</div>
+
+<div class="pv-root" id="pvRoot" data-theme="dark" aria-hidden="true">
+  <div class="pv-bg"><i class="o1"></i><i class="o2"></i><i class="o3"></i></div>
+  <div class="pv-prog"><b id="pvProg"></b></div>
+  <div class="pv-stage" id="pvStage"></div>
+  <div class="pv-ui" id="pvUi">
+    <button type="button" id="pvPrev" title="ก่อนหน้า (←)">‹</button>
+    <div class="pv-dots" id="pvDots"></div>
+    <span class="pv-cnt" id="pvCnt"></span>
+    <button type="button" id="pvNext" title="ถัดไป (→ / Space)">›</button>
+    <button type="button" id="pvTheme" title="สลับธีมมืด/สว่าง (T)">◐</button>
+    <button type="button" id="pvFull" title="เต็มจอ (F)">⛶</button>
+    <button type="button" id="pvClose" title="ปิด (Esc)">✕</button>
   </div>
 </div>
 
@@ -3597,6 +3710,25 @@ h1{letter-spacing:-.01em;}
   const pptNum = v => { const n = parseFloat(String(v==null?'':v).replace(/,/g,'')); return isNaN(n) ? 0 : n; };
   const pptCell = v => { const t = String(v==null?'':v).trim(); return (t===''||pptNum(t)===0&&/^[0-9.,\s-]*$/.test(t)) ? '-' : t; };
 
+  const pptMix = (hex,t)=> [0,2,4].map(i=>{ const v=parseInt(hex.substr(i,2),16); return Math.round(255+(v-255)*t).toString(16).padStart(2,'0'); }).join('').toUpperCase();
+  // ตัวเลขรวม + ข้อความ Key Insights (ใช้ร่วมกันทั้ง PowerPoint และโหมดนำเสนอบนเว็บ)
+  function pptStats(m){
+    const nf = n => Number(n).toLocaleString('en-US');
+    const sum = k => m.rows.reduce((a,r)=>a+pptNum(r[k]),0);
+    const T = {total:sum('total'),fixing:sum('fixing'),waitTps:sum('waitTps'),ready:sum('ready'),waitRail:sum('waitRail'),railSigned:sum('railSigned'),scan:sum('scan')};
+    const tpsSigned = T.ready + T.waitRail + T.railSigned;
+    const pct = (a,b) => b>0 ? Math.round(a/b*1000)/10 : 0;
+    const ins = [];
+    ins.push('รฟท ลงนามแล้ว '+nf(T.railSigned)+' จาก '+nf(T.total)+' สถานี ('+pct(T.railSigned,T.total)+'%) · ทปษ ลงนามครบ '+nf(tpsSigned)+' สถานี ('+pct(tpsSigned,T.total)+'%)');
+    const maxBy = k => m.rows.slice().sort((a,b)=>pptNum(b[k])-pptNum(a[k]))[0];
+    const mf = maxBy('fixing'); if(mf && pptNum(mf.fixing)>0) ins.push('งวด '+mf.label+' มีสถานีกำลังแก้ไขมากที่สุด '+nf(pptNum(mf.fixing))+' สถานี');
+    const mw = maxBy('waitTps'); if(mw && pptNum(mw.waitTps)>0) ins.push('งวด '+mw.label+' รอ ทปษ.ลงนามมากที่สุด '+nf(pptNum(mw.waitTps))+' สถานี (รวมทุกงวด '+nf(T.waitTps)+' สถานี)');
+    if(T.ready>0 || T.waitRail>0) ins.push('พร้อมนำส่งรถไฟ '+nf(T.ready)+' สถานี · รอ รถไฟลงนาม '+nf(T.waitRail)+' สถานี');
+    const idle = m.rows.filter(r=>['fixing','waitTps','ready','waitRail','railSigned','scan'].every(k=>pptNum(r[k])===0)).map(r=>r.label);
+    if(idle.length) ins.push('งวด '+idle.join(', ')+' ยังไม่เริ่มดำเนินการ (OnWork)');
+    return {nf,T,tpsSigned,pct,ins};
+  }
+
   // สร้างงานนำเสนอ 3 สไลด์จาก model (PptxCtor = PptxGenJS)
   // model = {title, dateText, rows:[{label,total,fixing,waitTps,ready,waitRail,railSigned,scan,target}], notes:[4], sideTitle, sideLines:[...], top:[{name,n,pct}], bottom:[...]}
   function pptBuild(PptxCtor, m){
@@ -3608,11 +3740,7 @@ h1{letter-spacing:-.01em;}
     const C = {bg:'F3F5F9',card:'FFFFFF',ink:'0F172A',muted:'64748B',navy:'0B2A5B',line:'E2E8F0',
       fix:'E5484D',wait:'F5A524',ready:'3B82F6',rail:'8B5CF6',done:'16A34A',idle:'CBD5E1'};
     const shadow = ()=>({type:'outer',color:'0F172A',opacity:0.10,blur:10,offset:2,angle:90});
-    const nf = n => Number(n).toLocaleString('en-US');
-    const sum = k => m.rows.reduce((a,r)=>a+pptNum(r[k]),0);
-    const T = {total:sum('total'),fixing:sum('fixing'),waitTps:sum('waitTps'),ready:sum('ready'),waitRail:sum('waitRail'),railSigned:sum('railSigned'),scan:sum('scan')};
-    const tpsSigned = T.ready + T.waitRail + T.railSigned;
-    const pct = (a,b) => b>0 ? Math.round(a/b*1000)/10 : 0;
+    const {nf,T,tpsSigned,pct} = pptStats(m);
     const mix = (hex,t)=> [0,2,4].map(i=>{ const v=parseInt(hex.substr(i,2),16); return Math.round(255+(v-255)*t).toString(16).padStart(2,'0'); }).join('').toUpperCase();
     const short = (t,n)=> { t=String(t||''); return t.length>n ? t.slice(0,n-1)+'…' : t; };
 
@@ -3658,14 +3786,7 @@ h1{letter-spacing:-.01em;}
     });
     card(s1,8.45,3.05,4.38,3.9);
     s1.addText('Key Insights',{x:8.7,y:3.17,w:3.9,h:0.35,fontFace:FONT,fontSize:13,bold:true,color:C.ink,margin:0,isTextBox:true});
-    const ins = [];
-    ins.push('รฟท ลงนามแล้ว '+nf(T.railSigned)+' จาก '+nf(T.total)+' สถานี ('+pct(T.railSigned,T.total)+'%) · ทปษ ลงนามครบ '+nf(tpsSigned)+' สถานี ('+pct(tpsSigned,T.total)+'%)');
-    const maxBy = k => m.rows.slice().sort((a,b)=>pptNum(b[k])-pptNum(a[k]))[0];
-    const mf = maxBy('fixing'); if(mf && pptNum(mf.fixing)>0) ins.push('งวด '+mf.label+' มีสถานีกำลังแก้ไขมากที่สุด '+nf(pptNum(mf.fixing))+' สถานี');
-    const mw = maxBy('waitTps'); if(mw && pptNum(mw.waitTps)>0) ins.push('งวด '+mw.label+' รอ ทปษ.ลงนามมากที่สุด '+nf(pptNum(mw.waitTps))+' สถานี (รวมทุกงวด '+nf(T.waitTps)+' สถานี)');
-    if(T.ready>0 || T.waitRail>0) ins.push('พร้อมนำส่งรถไฟ '+nf(T.ready)+' สถานี · รอ รถไฟลงนาม '+nf(T.waitRail)+' สถานี');
-    const idle = m.rows.filter(r=>['fixing','waitTps','ready','waitRail','railSigned','scan'].every(k=>pptNum(r[k])===0)).map(r=>r.label);
-    if(idle.length) ins.push('งวด '+idle.join(', ')+' ยังไม่เริ่มดำเนินการ (OnWork)');
+    const ins = pptStats(m).ins;
     s1.addText(ins.slice(0,5).map((t,i,arr)=>({text:t,options:{bullet:{indent:14},breakLine:i<arr.length-1}})),{x:8.7,y:3.6,w:3.9,h:3.2,fontFace:FONT,fontSize:12,color:C.ink,valign:'top',margin:0,paraSpaceAfter:9,isTextBox:true});
 
     // ---------------- สไลด์ 2: ตารางสรุปตามงวด (heatmap) ----------------
@@ -3815,6 +3936,188 @@ h1{letter-spacing:-.01em;}
       }
     };
   }
+
+  // ======================================================================
+  // โหมดนำเสนอบนเว็บ (สไลด์เต็มจอ + Motion) — ใช้ model เดียวกับ PowerPoint
+  // ======================================================================
+  function pptPresHtml(m){
+    const e = escapeHtml, st = pptStats(m), nf = st.nf, T = st.T, pct = st.pct;
+    const C = {fix:'#E5484D',wait:'#F5A524',ready:'#3B82F6',rail:'#8B5CF6',done:'#16A34A',idle:'#64748B'};
+    const cnt = (v,dec,suf,delay)=>`<span data-count="${v}" data-dec="${dec||0}" data-suffix="${suf||''}" data-delay="${delay||0}">0${suf||''}</span>`;
+    const pa = (d)=>`class="pa" style="--d:${d}s"`;
+
+    // --- ปก ---
+    const cover = `<section class="pv-slide pv-cover">
+      <div class="pa pv-eyebrow" style="--d:.1s">EXECUTIVE BRIEFING</div>
+      <h1 class="pa" style="--d:.3s">${e(m.title)}</h1>
+      <div class="pa sub" style="--d:.55s">${e(m.dateText)} · ${m.rows.length} งวด</div>
+      <div class="pv-stats">
+        <div class="pa" style="--d:.8s"><div class="n">${cnt(T.total,0,'',900)}</div><div class="t">สถานี Active ทั้งหมด</div></div>
+        <div class="pa" style="--d:.95s"><div class="n" style="color:#60A5FA">${cnt(pct(st.tpsSigned,T.total),1,'%',1050)}</div><div class="t">ทปษ ลงนามครบแล้ว</div></div>
+        <div class="pa" style="--d:1.1s"><div class="n" style="color:#34D399">${cnt(pct(T.railSigned,T.total),1,'%',1200)}</div><div class="t">รฟท ลงนามแล้ว</div></div>
+      </div></section>`;
+
+    // --- สไลด์ 1: ภาพรวม ---
+    const kp = [
+      ['สถานี Active ทั้งหมด',T.total,'#93C5FD',m.rows.length+' งวด'],
+      ['ทปษ ลงนามครบแล้ว',st.tpsSigned,C.ready,pct(st.tpsSigned,T.total)+'% ของทั้งหมด'],
+      ['รฟท ลงนามแล้ว',T.railSigned,'#22C55E',pct(T.railSigned,T.total)+'% ของทั้งหมด'],
+      ['กำลังแก้ไข',T.fixing,C.fix,'รอ ทปษ.ลงนาม '+nf(T.waitTps)+' สถานี']
+    ];
+    const kpiHtml = kp.map((k,i)=>`<div class="pv-card pv-kpi pa" style="--d:${.25+i*.12}s;--c:${k[2]}"><div class="l">${e(k[0])}</div><div class="v">${cnt(k[1],0,'',450+i*120)}</div><div class="s">${e(k[3])}</div></div>`).join('');
+    const maxTotal = Math.max(1,...m.rows.map(r=>pptNum(r.total)));
+    const keys = [['fixing','กำลังแก้ไข',C.fix],['waitTps','รอ ทปษ.ลงนาม',C.wait],['ready','พร้อมนำส่งรถไฟ',C.ready],['waitRail','รอ รถไฟลงนาม',C.rail],['railSigned','รถไฟลงนามแล้ว',C.done]];
+    const colsHtml = m.rows.map((r,i)=>{
+      let used = 0;
+      const segs = keys.map(([k,nm,c],j)=>{ const v=pptNum(r[k]); used+=v; return v>0 ? `<div class="pv-seg" style="--h:${(v/maxTotal*100).toFixed(2)}%;--d:${.7+i*.12+j*.06}s;background:${c}">${v>=maxTotal*.07?nf(v):''}</div>` : ''; });
+      const rest = Math.max(0,pptNum(r.total)-used);
+      if(rest>0) segs.push(`<div class="pv-seg" style="--h:${(rest/maxTotal*100).toFixed(2)}%;--d:${.7+i*.12+.4}s;background:${C.idle};opacity:.75">${rest>=maxTotal*.07?nf(rest):''}</div>`);
+      return `<div class="pv-col"><div class="tot">${nf(pptNum(r.total))}</div><div class="pv-stack" style="height:${(pptNum(r.total)/maxTotal*100).toFixed(2)}%">${segs.join('')}</div><div class="lb">งวด ${e(r.label)}</div></div>`;
+    }).join('');
+    const legend = keys.map(([k,nm,c])=>`<span><i style="background:${c}"></i>${e(nm)}</span>`).concat([`<span><i style="background:${C.idle}"></i>ยังไม่เข้าเกณฑ์</span>`]).join('');
+    const insHtml = st.ins.slice(0,5).map((t,i)=>`<li class="pa" style="--d:${.9+i*.18}s">${e(t)}</li>`).join('');
+    const s1 = `<section class="pv-slide">
+      <div class="pa pv-eyebrow" style="--d:.05s">EXECUTIVE BRIEFING</div><div class="pa pv-title" style="--d:.12s">ภาพรวมสถานะ Site Folder</div><div class="pv-date pa" style="--d:.2s">${e(m.dateText)}</div>
+      <div class="pv-kpis">${kpiHtml}</div>
+      <div class="pv-row">
+        <div class="pv-card pv-box pa" style="--d:.55s"><h3>ความคืบหน้าแยกตามงวด (จำนวนสถานี)</h3><div class="pv-cols">${colsHtml}</div><div class="pv-legend">${legend}</div></div>
+        <div class="pv-card pv-box pa" style="--d:.7s"><h3>Key Insights</h3><ul class="pv-ins">${insHtml}</ul></div>
+      </div></section>`;
+
+    // --- สไลด์ 2: heatmap ---
+    const heatCol = {fixing:C.fix,waitTps:C.wait,ready:C.ready,waitRail:C.rail,railSigned:C.done,scan:C.done};
+    const fk = ['fixing','waitTps','ready','waitRail','railSigned','scan'];
+    let ci = 0;
+    const rowsHtml = m.rows.map(r=>{
+      const tot = Math.max(1,pptNum(r.total));
+      const cells = fk.map(k=>{
+        const v = pptNum(r[k]);
+        const t = v===0 ? 0 : Math.min(0.92, 0.2 + 0.72*Math.pow(Math.min(1,v/tot),0.6));
+        const bg = v===0 ? 'rgba(148,163,184,.10)' : '#'+pptMix(heatCol[k].slice(1),t);
+        const fg = (t>0.55) ? '#fff' : (v===0 ? 'var(--muted)' : '#0F172A');
+        return `<td class="hm" style="--d:${(0.45+(ci++)*0.045).toFixed(3)}s;background:${bg};color:${fg};font-weight:${v>0?700:400}">${e(pptCell(r[k]))}</td>`;
+      }).join('');
+      return `<tr><td class="lb">งวด ${e(r.label)}</td><td class="hm" style="--d:${(0.4+ci*0.045).toFixed(3)}s;background:var(--card);border:1px solid var(--line);font-weight:700">${e(pptCell(r.total))}</td>${cells}<td class="tg">${e((String(r.target||'').trim())||'-')}</td></tr>`;
+    }).join('');
+    const tt = (v,c)=>`<td class="tt hm" style="--d:${(0.45+ci++*0.045).toFixed(3)}s;background:${c}">${cnt(v,0,'',900+ci*40)}</td>`;
+    const totalRow = `<tr><td></td>${tt(T.total,'#1E3A8A')}${tt(T.fixing,C.fix)}${tt(T.waitTps,C.wait)}${tt(T.ready,C.ready)}${tt(T.waitRail,C.rail)}${tt(T.railSigned,C.done)}${tt(T.scan,C.done)}<td></td></tr>`;
+    const nt = (txt,c)=> String(txt||'').trim() ? `<td class="nt" style="background:#${pptMix(c.slice(1),0.22)};color:#0F172A">${e(String(txt).trim())}</td>` : `<td class="nt" style="background:transparent"></td>`;
+    const notesRow = `<tr><td></td><td></td>${nt(m.notes[0],C.fix)}${nt(m.notes[1],C.wait)}${nt(m.notes[2],C.ready)}${nt(m.notes[3],C.rail)}<td></td><td></td><td></td></tr>`;
+    let lines = (m.sideLines||[]).filter(l=>String(l).trim()!=='');
+    if(lines.length>10){ const more=lines.length-9; lines = lines.slice(0,9).concat(['… และอีก '+more+' รายการ']); }
+    const side = `<div class="pv-card pv-side pa" style="--d:.5s"><h3>${e(m.sideTitle||'')}</h3><ul>${lines.map((l,i)=>`<li class="pa" style="--d:${.8+i*.08}s">${e(l)}</li>`).join('')}</ul></div>`;
+    const head = ['งวด','จำนวน<br>Site Folder','กำลังแก้ไข','รอ ทปษ.<br>ลงนาม','พร้อมนำส่ง<br>รถไฟ','รอ รถไฟลงนาม<br>(เพิ่มเติม)','รถไฟลงนามแล้ว','Scan Site Folder<br>Complete','Target Scan<br>Site Folder'].map(h=>`<th>${h}</th>`).join('');
+    const s2 = `<section class="pv-slide">
+      <div class="pa pv-eyebrow" style="--d:.05s">EXECUTIVE BRIEFING</div><div class="pa pv-title" style="--d:.12s">สรุปตามงวด · Heatmap (ยิ่งเข้มยิ่งมาก)</div><div class="pv-date pa" style="--d:.2s">${e(m.dateText)}</div>
+      <div class="pv-tblrow"><table class="pv-tbl pa" style="--d:.3s"><colgroup><col style="width:9%"><col style="width:11%"><col style="width:11%"><col style="width:11%"><col style="width:11%"><col style="width:12%"><col style="width:11%"><col style="width:12%"><col style="width:12%"></colgroup><thead><tr>${head}</tr></thead><tbody>${rowsHtml}${totalRow}${notesRow}</tbody></table>${side}</div></section>`;
+
+    // --- สไลด์ 3: Top/Bottom ---
+    const bars = (list,c,d0)=> list.length ? list.map((g,i)=>`<div class="pv-bar"><div class="nm">${e(g.name)} <span style="color:var(--muted)">(${g.n})</span></div><div class="tr"><div class="fl" style="--w:${Math.max(g.pct,0.6)}%;--d:${d0+i*.12}s;background:linear-gradient(90deg,${c},${c}CC)"></div></div><div class="vl">${g.pct.toFixed(1)}%</div></div>`).join('') : '<div class="pv-sub">ไม่มีข้อมูล</div>';
+    const s3 = `<section class="pv-slide">
+      <div class="pa pv-eyebrow" style="--d:.05s">EXECUTIVE BRIEFING</div><div class="pa pv-title" style="--d:.12s">Top 5 / Bottom 5 ตามเส้นทาง</div><div class="pv-date pa" style="--d:.2s">${e(m.dateText)}</div>
+      <div class="pv-two">
+        <div class="pv-card pv-box pa" style="--d:.3s"><h3>Top 5 · เส้นทางที่เอกสารครบมากสุด</h3><div class="pv-sub">ร้อยละของรายการเอกสารที่ครบ (TRUE) · (n) = จำนวนสถานี</div>${bars(m.top||[],C.done,.7)}</div>
+        <div class="pv-card pv-box pa" style="--d:.45s"><h3>Bottom 5 · เส้นทางที่ควรเฝ้าระวัง</h3><div class="pv-sub">เอกสารครบน้อยที่สุด ควรเร่งติดตาม</div>${bars(m.bottom||[],C.fix,.85)}</div>
+      </div></section>`;
+    return [cover,s1,s2,s3];
+  }
+
+  let pvIdx = 0, pvN = 0, pvIdle = null, pvRaf = {};
+  function pvCount(el, instant){
+    const target = parseFloat(el.dataset.count)||0, dec = parseInt(el.dataset.dec||'0',10), suf = el.dataset.suffix||'';
+    const fmtv = v => v.toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec})+suf;
+    cancelAnimationFrame(pvRaf[el.dataset.cid]);
+    if(instant===false){ el.textContent = fmtv(0); return; }
+    if(instant===true || matchMedia('(prefers-reduced-motion: reduce)').matches){ el.textContent = fmtv(target); return; }
+    const delay = parseInt(el.dataset.delay||'0',10), dur = 1500, t0 = performance.now()+delay;
+    const step = now=>{
+      const p = Math.min(1,Math.max(0,(now-t0)/dur)), eased = 1-Math.pow(1-p,3);
+      el.textContent = fmtv(target*eased);
+      if(p<1) pvRaf[el.dataset.cid] = requestAnimationFrame(step);
+    };
+    pvRaf[el.dataset.cid] = requestAnimationFrame(step);
+  }
+  function pvGo(i){
+    const root = document.getElementById('pvRoot');
+    pvIdx = Math.max(0,Math.min(pvN-1,i));
+    root.querySelectorAll('.pv-slide').forEach((sl,k)=>{
+      const was = sl.classList.contains('active');
+      sl.classList.toggle('active',k===pvIdx);
+      sl.classList.toggle('prev',k<pvIdx);
+      if(k===pvIdx){
+        if(!was) sl.querySelectorAll('[data-count]').forEach(el=>pvCount(el));
+      }else{
+        sl.querySelectorAll('[data-count]').forEach(el=>pvCount(el,false));
+      }
+    });
+    document.getElementById('pvProg').style.width = (pvN>1 ? (pvIdx/(pvN-1)*100) : 100)+'%';
+    document.querySelectorAll('#pvDots i').forEach((d,k)=>d.classList.toggle('on',k===pvIdx));
+    document.getElementById('pvCnt').textContent = (pvIdx+1)+' / '+pvN;
+  }
+  function pvFit(){
+    const st = document.getElementById('pvStage'); if(!st) return;
+    const s = Math.min(innerWidth/1280, innerHeight/720);
+    st.style.transform = `scale(${s})`;
+    st.style.left = ((innerWidth-1280*s)/2)+'px';
+    st.style.top = ((innerHeight-720*s)/2)+'px';
+  }
+  function pptPresOpen(model){
+    const root = document.getElementById('pvRoot');
+    const slides = pptPresHtml(model);
+    document.getElementById('pvStage').innerHTML = slides.join('');
+    let cid = 0; root.querySelectorAll('[data-count]').forEach(el=>{ el.dataset.cid = 'c'+(cid++); });
+    pvN = slides.length;
+    document.getElementById('pvDots').innerHTML = slides.map((_,k)=>`<i data-k="${k}"></i>`).join('');
+    try{ root.dataset.theme = localStorage.getItem('recheckDashboard_presTheme') || 'dark'; }catch(e){}
+    root.classList.add('show'); root.setAttribute('aria-hidden','false');
+    pvFit(); pvGo(0);
+    pvWake();
+  }
+  function pptPresClose(){
+    const root = document.getElementById('pvRoot');
+    root.classList.remove('show'); root.setAttribute('aria-hidden','true');
+    if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+  }
+  function pvWake(){
+    const root = document.getElementById('pvRoot');
+    root.classList.remove('idle'); clearTimeout(pvIdle);
+    pvIdle = setTimeout(()=>root.classList.add('idle'),2600);
+  }
+  function initPptPresent(){
+    const root = document.getElementById('pvRoot'); if(!root) return;
+    const open = ()=>{ pptLoadDraft(); pptRender(); pptPresOpen(pptCollect().model); };
+    const b1 = document.getElementById('pptPresBtn'); if(b1) b1.addEventListener('click', open);
+    const b2 = document.getElementById('pptPresGo'); if(b2) b2.addEventListener('click', ()=>{ document.getElementById('pptModal').classList.remove('show'); pptPresOpen(pptCollect().model); });
+    document.getElementById('pvPrev').addEventListener('click',()=>pvGo(pvIdx-1));
+    document.getElementById('pvNext').addEventListener('click',()=>pvGo(pvIdx+1));
+    document.getElementById('pvClose').addEventListener('click',pptPresClose);
+    document.getElementById('pvTheme').addEventListener('click',()=>{
+      const t = root.dataset.theme==='light' ? 'dark' : 'light'; root.dataset.theme = t;
+      try{ localStorage.setItem('recheckDashboard_presTheme',t); }catch(e){}
+    });
+    document.getElementById('pvFull').addEventListener('click',()=>{
+      if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); else root.requestFullscreen && root.requestFullscreen().catch(()=>{});
+    });
+    document.getElementById('pvDots').addEventListener('click',e=>{ const k = e.target.dataset && e.target.dataset.k; if(k!==undefined) pvGo(parseInt(k,10)); });
+    root.addEventListener('mousemove',pvWake); root.addEventListener('touchstart',pvWake,{passive:true});
+    addEventListener('resize',pvFit); document.addEventListener('fullscreenchange',pvFit);
+    document.addEventListener('keydown',e=>{
+      if(!root.classList.contains('show')) return;
+      const k = e.key;
+      if(k==='ArrowRight'||k==='PageDown'||k===' '||k==='Enter'){ e.preventDefault(); pvGo(pvIdx+1); }
+      else if(k==='ArrowLeft'||k==='PageUp'||k==='Backspace'){ e.preventDefault(); pvGo(pvIdx-1); }
+      else if(k==='Home'){ pvGo(0); } else if(k==='End'){ pvGo(pvN-1); }
+      else if(k==='Escape'){ pptPresClose(); }
+      else if(k==='f'||k==='F'){ document.getElementById('pvFull').click(); }
+      else if(k==='t'||k==='T'){ document.getElementById('pvTheme').click(); }
+      pvWake();
+    });
+    // ปัดซ้าย/ขวาบนมือถือ
+    let x0 = null;
+    root.addEventListener('touchstart',e=>{ x0 = e.touches[0].clientX; },{passive:true});
+    root.addEventListener('touchend',e=>{ if(x0===null) return; const dx = e.changedTouches[0].clientX-x0; x0 = null; if(Math.abs(dx)>50) pvGo(pvIdx+(dx<0?1:-1)); });
+  }
+
   function initPptExport(){
     const modal = document.getElementById('pptModal');
     const open = document.getElementById('pptOpenBtn');
@@ -4403,6 +4706,7 @@ h1{letter-spacing:-.01em;}
   initGDrive();
   initPinSync();
   initPptExport();
+  initPptPresent();
   initSave();
   initFilterToggle();
   renderKPIs();
