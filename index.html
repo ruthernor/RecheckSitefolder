@@ -3579,63 +3579,150 @@ h1{letter-spacing:-.01em;}
         fixStations: fixSts.map(s=>({idx:s.idx, name:s.name, cm:cm(s), miss:missingOf(s).length}))
       };
     });
-    return {rows};
+    // รวมตามเส้นทาง (fiber_route): ร้อยละเอกสารที่ครบ = TRUE/(TRUE+FALSE)
+    const gm = {};
+    active.forEach(s=>{
+      const k = String(s.fiber_route||'ไม่ระบุเส้นทาง').trim();
+      const g = gm[k] || (gm[k] = {name:k,n:0,t:0,f:0});
+      g.n++;
+      docCols.forEach(d=>{ if(s.docs[d.col]===1) g.t++; else if(s.docs[d.col]===0) g.f++; });
+    });
+    const groups = Object.keys(gm).map(k=>gm[k]).filter(g=>g.n>=3 && (g.t+g.f)>0)
+      .map(g=>({name:g.name.replace(/^\d+\s+/,'').replace(/^เส้นทาง\s*/,''), n:g.n, pct:Math.round(g.t/(g.t+g.f)*1000)/10}))
+      .sort((a,b)=>b.pct-a.pct);
+    const top = groups.slice(0,5);
+    const bottom = groups.slice(top.length).slice(-5).reverse();
+    return {rows, top, bottom};
   }
   const pptNum = v => { const n = parseFloat(String(v==null?'':v).replace(/,/g,'')); return isNaN(n) ? 0 : n; };
   const pptCell = v => { const t = String(v==null?'':v).trim(); return (t===''||pptNum(t)===0&&/^[0-9.,\s-]*$/.test(t)) ? '-' : t; };
 
-  // สร้างสไลด์จาก model (PptxCtor = PptxGenJS)
-  // model = {title, dateText, rows:[{label,total,fixing,waitTps,ready,waitRail,railSigned,scan,target}], notes:[4], sideTitle, sideLines:[...]}
+  // สร้างงานนำเสนอ 3 สไลด์จาก model (PptxCtor = PptxGenJS)
+  // model = {title, dateText, rows:[{label,total,fixing,waitTps,ready,waitRail,railSigned,scan,target}], notes:[4], sideTitle, sideLines:[...], top:[{name,n,pct}], bottom:[...]}
   function pptBuild(PptxCtor, m){
     const pres = new PptxCtor();
     pres.layout = 'LAYOUT_WIDE';                 // 13.33" x 7.5"
     pres.title = m.title;
     pres.author = 'Recheck Site Folder Dashboard';
     const FONT = 'Tahoma';
-    const NAVY='002060', RED='FF0000', LGREEN='B7EBC0', PEACH='F8C9AC', YELLOW='FFFF00', GREEN='4BD763', ROWGREEN='86E28D', ROWBLUE='BDE3F4', WHITE='FFFFFF', BLACK='000000';
-    const slide = pres.addSlide();
-    slide.background = {color:WHITE};
-
-    slide.addText(m.title, {x:0.35,y:0.22,w:9.3,h:0.45,fontFace:FONT,fontSize:20,bold:true,color:NAVY,margin:0,valign:'middle',isTextBox:true});
-    slide.addText(m.dateText, {x:9.95,y:0.22,w:3.05,h:0.45,fontFace:FONT,fontSize:12,color:'595959',margin:0,align:'right',valign:'middle',isTextBox:true});
-
-    const colW = [0.5,0.95,0.95,1.0,1.1,1.25,0.95,1.1,1.5];     // รวม 9.3"
-    const bd = {type:'solid',pt:0.75,color:BLACK};
-    const nb = {type:'none'};
-    const hdrTxt = ['งวด','จำนวน Site Folder','กำลังแก้ไข','รอ ทปษ.\nลงนาม','พร้อมนำส่ง\nรถไฟ','รอ รถไฟลงนาม\n(เพิ่มเติม)','รถไฟลงนาม\nแล้ว','Scan Site Folder\nComplete','Target Scan\nSite Folder'];
-    const hdr = hdrTxt.map(t=>({text:t,options:{fill:{color:NAVY},color:WHITE,bold:true,fontSize:11,fontFace:FONT,align:'center',valign:'middle',border:bd}}));
-
-    const fields = ['label','total','fixing','waitTps','ready','waitRail','railSigned','scan','target'];
-    const dataRows = m.rows.map(r=>{
-      const sumStatus = ['fixing','waitTps','ready','waitRail','railSigned','scan'].reduce((a,k)=>a+pptNum(r[k]),0);
-      const done = pptNum(r.total)>0 && pptNum(r.railSigned)===pptNum(r.total);
-      const fill = done ? ROWGREEN : (sumStatus===0 ? ROWBLUE : WHITE);
-      return fields.map((f,i)=>{
-        let t = (f==='label') ? String(r.label) : (f==='target' ? (String(r.target||'').trim()||'-') : pptCell(r[f]));
-        return {text:t,options:{fill:{color:fill},color:BLACK,fontSize:(f==='target'?13:14),fontFace:FONT,align:'center',valign:'middle',border:bd}};
-      });
-    });
-
+    const C = {bg:'F3F5F9',card:'FFFFFF',ink:'0F172A',muted:'64748B',navy:'0B2A5B',line:'E2E8F0',
+      fix:'E5484D',wait:'F5A524',ready:'3B82F6',rail:'8B5CF6',done:'16A34A',idle:'CBD5E1'};
+    const shadow = ()=>({type:'outer',color:'0F172A',opacity:0.10,blur:10,offset:2,angle:90});
+    const nf = n => Number(n).toLocaleString('en-US');
     const sum = k => m.rows.reduce((a,r)=>a+pptNum(r[k]),0);
+    const T = {total:sum('total'),fixing:sum('fixing'),waitTps:sum('waitTps'),ready:sum('ready'),waitRail:sum('waitRail'),railSigned:sum('railSigned'),scan:sum('scan')};
+    const tpsSigned = T.ready + T.waitRail + T.railSigned;
+    const pct = (a,b) => b>0 ? Math.round(a/b*1000)/10 : 0;
+    const mix = (hex,t)=> [0,2,4].map(i=>{ const v=parseInt(hex.substr(i,2),16); return Math.round(255+(v-255)*t).toString(16).padStart(2,'0'); }).join('').toUpperCase();
+    const short = (t,n)=> { t=String(t||''); return t.length>n ? t.slice(0,n-1)+'…' : t; };
+
+    const frame = (slide, idx, label)=>{
+      slide.background = {color:C.bg};
+      slide.addText('EXECUTIVE BRIEFING',{x:0.5,y:0.3,w:6,h:0.28,fontFace:FONT,fontSize:10,bold:true,color:C.muted,charSpacing:3,margin:0,isTextBox:true});
+      slide.addText(label,{x:0.5,y:0.58,w:9,h:0.6,fontFace:FONT,fontSize:26,bold:true,color:C.navy,margin:0,valign:'middle',isTextBox:true});
+      slide.addText(m.dateText,{x:9.3,y:0.42,w:3.53,h:0.4,fontFace:FONT,fontSize:12,color:C.muted,align:'right',margin:0,isTextBox:true});
+      slide.addText('Recheck Site Folder Dashboard',{x:0.5,y:7.08,w:6,h:0.25,fontFace:FONT,fontSize:9,color:C.muted,margin:0,isTextBox:true});
+      slide.addText(idx+' / 3',{x:11.8,y:7.08,w:1.03,h:0.25,fontFace:FONT,fontSize:9,color:C.muted,align:'right',margin:0,isTextBox:true});
+    };
+    const card = (slide,x,y,w,h)=> slide.addShape(pres.shapes.ROUNDED_RECTANGLE,{x:x,y:y,w:w,h:h,fill:{color:C.card},line:{color:C.line,width:0.75},rectRadius:0.1,shadow:shadow()});
+
+    // ---------------- สไลด์ 1: ภาพรวม ----------------
+    const s1 = pres.addSlide();
+    frame(s1,1,'ภาพรวมสถานะ Site Folder');
+    const kpis = [
+      {label:'สถานี Active ทั้งหมด', val:nf(T.total), sub:m.rows.length+' งวด', color:C.navy},
+      {label:'ทปษ ลงนามครบแล้ว', val:nf(tpsSigned), sub:pct(tpsSigned,T.total)+'% ของทั้งหมด', color:C.ready},
+      {label:'รฟท ลงนามแล้ว', val:nf(T.railSigned), sub:pct(T.railSigned,T.total)+'% ของทั้งหมด', color:C.done},
+      {label:'กำลังแก้ไข', val:nf(T.fixing), sub:'รอ ทปษ.ลงนาม '+nf(T.waitTps)+' สถานี', color:C.fix}
+    ];
+    kpis.forEach((k,i)=>{
+      const x = 0.5 + i*3.1, w = 2.93;
+      card(s1,x,1.45,w,1.4);
+      s1.addText(k.label,{x:x+0.22,y:1.58,w:w-0.4,h:0.3,fontFace:FONT,fontSize:11,color:C.muted,margin:0,isTextBox:true});
+      s1.addText(k.val,{x:x+0.22,y:1.88,w:w-0.4,h:0.62,fontFace:FONT,fontSize:34,bold:true,color:k.color,margin:0,valign:'middle',isTextBox:true});
+      s1.addText(k.sub,{x:x+0.22,y:2.5,w:w-0.4,h:0.28,fontFace:FONT,fontSize:11,color:C.ink,margin:0,isTextBox:true});
+    });
+    card(s1,0.5,3.05,7.75,3.9);
+    s1.addText('ความคืบหน้าแยกตามงวด (จำนวนสถานี)',{x:0.75,y:3.17,w:7.2,h:0.35,fontFace:FONT,fontSize:13,bold:true,color:C.ink,margin:0,isTextBox:true});
+    const labels = m.rows.map(r=>'งวด '+r.label);
+    const ser = (name,key)=>({name:name,labels:labels,values:m.rows.map(r=>pptNum(r[key]))});
+    const other = {name:'ยังไม่เข้าเกณฑ์',labels:labels,values:m.rows.map(r=>Math.max(0,pptNum(r.total)-['fixing','waitTps','ready','waitRail','railSigned'].reduce((a,k)=>a+pptNum(r[k]),0)))};
+    s1.addChart(pres.charts.BAR,[ser('กำลังแก้ไข','fixing'),ser('รอ ทปษ.ลงนาม','waitTps'),ser('พร้อมนำส่งรถไฟ','ready'),ser('รอ รถไฟลงนาม','waitRail'),ser('รถไฟลงนามแล้ว','railSigned'),other],{
+      x:0.7,y:3.55,w:7.35,h:3.3,barDir:'col',barGrouping:'stacked',barGapWidthPct:55,
+      chartColors:[C.fix,C.wait,C.ready,C.rail,C.done,C.idle],
+      showLegend:true,legendPos:'b',legendFontFace:FONT,legendFontSize:10,legendColor:C.muted,
+      showValue:true,dataLabelColor:'FFFFFF',dataLabelFontFace:FONT,dataLabelFontSize:10,dataLabelFormatCode:'#,##0;;;',
+      catAxisLabelFontFace:FONT,catAxisLabelFontSize:11,catAxisLabelColor:C.ink,
+      valAxisLabelFontFace:FONT,valAxisLabelFontSize:10,valAxisLabelColor:C.muted,
+      valGridLine:{color:C.line,size:0.5},catGridLine:{style:'none'},valAxisLineShow:false
+    });
+    card(s1,8.45,3.05,4.38,3.9);
+    s1.addText('Key Insights',{x:8.7,y:3.17,w:3.9,h:0.35,fontFace:FONT,fontSize:13,bold:true,color:C.ink,margin:0,isTextBox:true});
+    const ins = [];
+    ins.push('รฟท ลงนามแล้ว '+nf(T.railSigned)+' จาก '+nf(T.total)+' สถานี ('+pct(T.railSigned,T.total)+'%) · ทปษ ลงนามครบ '+nf(tpsSigned)+' สถานี ('+pct(tpsSigned,T.total)+'%)');
+    const maxBy = k => m.rows.slice().sort((a,b)=>pptNum(b[k])-pptNum(a[k]))[0];
+    const mf = maxBy('fixing'); if(mf && pptNum(mf.fixing)>0) ins.push('งวด '+mf.label+' มีสถานีกำลังแก้ไขมากที่สุด '+nf(pptNum(mf.fixing))+' สถานี');
+    const mw = maxBy('waitTps'); if(mw && pptNum(mw.waitTps)>0) ins.push('งวด '+mw.label+' รอ ทปษ.ลงนามมากที่สุด '+nf(pptNum(mw.waitTps))+' สถานี (รวมทุกงวด '+nf(T.waitTps)+' สถานี)');
+    if(T.ready>0 || T.waitRail>0) ins.push('พร้อมนำส่งรถไฟ '+nf(T.ready)+' สถานี · รอ รถไฟลงนาม '+nf(T.waitRail)+' สถานี');
+    const idle = m.rows.filter(r=>['fixing','waitTps','ready','waitRail','railSigned','scan'].every(k=>pptNum(r[k])===0)).map(r=>r.label);
+    if(idle.length) ins.push('งวด '+idle.join(', ')+' ยังไม่เริ่มดำเนินการ (OnWork)');
+    s1.addText(ins.slice(0,5).map((t,i,arr)=>({text:t,options:{bullet:{indent:14},breakLine:i<arr.length-1}})),{x:8.7,y:3.6,w:3.9,h:3.2,fontFace:FONT,fontSize:12,color:C.ink,valign:'top',margin:0,paraSpaceAfter:9,isTextBox:true});
+
+    // ---------------- สไลด์ 2: ตารางสรุปตามงวด (heatmap) ----------------
+    const s2 = pres.addSlide();
+    frame(s2,2,'สรุปตามงวด (Heatmap: ยิ่งเข้มยิ่งมาก)');
+    const colW = [0.6,1.0,0.95,1.0,1.1,1.25,1.0,1.05,1.15];     // รวม 9.1"
+    const bd = {type:'solid',pt:0.75,color:C.line};
+    const nb = {type:'none'};
+    const hdrTxt = ['งวด','จำนวน\nSite Folder','กำลังแก้ไข','รอ ทปษ.\nลงนาม','พร้อมนำส่ง\nรถไฟ','รอ รถไฟลงนาม\n(เพิ่มเติม)','รถไฟลงนาม\nแล้ว','Scan Site Folder\nComplete','Target Scan\nSite Folder'];
+    const hdr = hdrTxt.map(t=>({text:t,options:{fill:{color:C.navy},color:'FFFFFF',bold:true,fontSize:11,fontFace:FONT,align:'center',valign:'middle',border:bd}}));
+    const heatCol = {fixing:C.fix,waitTps:C.wait,ready:C.ready,waitRail:C.rail,railSigned:C.done,scan:C.done};
+    const keys = ['label','total','fixing','waitTps','ready','waitRail','railSigned','scan','target'];
+    const dataRows = m.rows.map(r=> keys.map(f=>{
+      const base = {fontSize:14,fontFace:FONT,align:'center',valign:'middle',border:bd};
+      if(f==='label') return {text:'งวด '+r.label,options:Object.assign({},base,{fill:{color:'F8FAFC'},color:C.navy,bold:true,fontSize:13})};
+      if(f==='target') return {text:(String(r.target||'').trim()||'-'),options:Object.assign({},base,{fill:{color:'FFFFFF'},color:C.ink,fontSize:13})};
+      if(f==='total') return {text:pptCell(r.total),options:Object.assign({},base,{fill:{color:'FFFFFF'},color:C.ink,bold:true})};
+      const v = pptNum(r[f]), tot = Math.max(1,pptNum(r.total));
+      const t = v===0 ? 0 : Math.min(0.92, 0.2 + 0.72*Math.pow(Math.min(1,v/tot),0.6));
+      return {text:pptCell(r[f]),options:Object.assign({},base,{fill:{color:v===0?'FAFBFC':mix(heatCol[f],t)},color:t>0.6?'FFFFFF':C.ink,bold:v>0})};
+    }));
     const tot = (v,fill,color)=>({text:pptCell(v),options:{fill:{color:fill},color:color,bold:true,fontSize:24,fontFace:FONT,align:'center',valign:'middle',border:bd}});
     const blank = ()=>({text:'',options:{border:nb}});
-    const totalsRow = [ blank(), tot(sum('total'),NAVY,WHITE), tot(sum('fixing'),RED,WHITE), tot(sum('waitTps'),LGREEN,BLACK), tot(sum('ready'),PEACH,BLACK), tot(sum('waitRail'),YELLOW,BLACK), tot(sum('railSigned'),GREEN,BLACK), tot(sum('scan'),GREEN,BLACK), blank() ];
+    const totalsRow = [ blank(), tot(T.total,C.navy,'FFFFFF'), tot(T.fixing,C.fix,'FFFFFF'), tot(T.waitTps,C.wait,'FFFFFF'), tot(T.ready,C.ready,'FFFFFF'), tot(T.waitRail,C.rail,'FFFFFF'), tot(T.railSigned,C.done,'FFFFFF'), tot(T.scan,C.done,'FFFFFF'), blank() ];
+    const note = (t,c)=>({text:String(t||''),options:{fill:{color:mix(c,0.22)},color:C.ink,fontSize:11,fontFace:FONT,align:'left',valign:'top',border:bd}});
+    const notesRow = [ blank(), blank(), note(m.notes[0],C.fix), note(m.notes[1],C.wait), note(m.notes[2],C.ready), note(m.notes[3],C.rail), blank(), blank(), blank() ];
+    const rowH = [0.85].concat(m.rows.map(()=>0.55), [0.75, 1.4]);
+    s2.addTable([hdr].concat(dataRows,[totalsRow,notesRow]),{x:0.5,y:1.45,w:9.1,colW:colW,rowH:rowH,margin:[0.03,0.05,0.03,0.05]});
 
-    const note = (t,fill,color)=>({text:String(t||''),options:{fill:{color:fill},color:color,fontSize:11,fontFace:FONT,align:'left',valign:'top',border:bd}});
-    const notesRow = [ blank(), blank(), note(m.notes[0],RED,WHITE), note(m.notes[1],PEACH,BLACK), note(m.notes[2],PEACH,BLACK), note(m.notes[3],YELLOW,BLACK), blank(), blank(), blank() ];
-
-    const rowH = [0.9].concat(m.rows.map(()=>0.5), [0.7, 1.8]);
-    slide.addTable([hdr].concat(dataRows, [totalsRow, notesRow]), {x:0.35,y:0.85,w:9.3,colW:colW,rowH:rowH,margin:[0.03,0.05,0.03,0.05]});
-
-    // กล่องข้อความด้านขวา (ปรับขนาดตัวอักษรตามจำนวนบรรทัด และตัดส่วนเกินให้พอดีสไลด์)
+    card(s2,9.85,1.45,2.98,5.45);
     let lines = (m.sideLines||[]).filter(l=>String(l).trim()!=='');
-    const MAXL = 24;
+    const MAXL = 18;
     if(lines.length>MAXL){ const more = lines.length-(MAXL-1); lines = lines.slice(0,MAXL-1).concat(['… และอีก '+more+' รายการ']); }
     const runs = [];
-    if(String(m.sideTitle||'').trim()) runs.push({text:m.sideTitle,options:{bold:true,color:RED,fontSize:14,breakLine:lines.length>0}});
-    const fs = lines.length>16 ? 10 : (lines.length>10 ? 11 : 13);
-    lines.forEach((l,i)=> runs.push({text:l,options:{color:'262626',fontSize:fs,breakLine:i<lines.length-1}}));
-    if(runs.length) slide.addText(runs, {x:9.95,y:0.85,w:3.05,h:6.3,fontFace:FONT,valign:'top',align:'left',margin:0,paraSpaceAfter:(lines.length>16?2:5),isTextBox:true});
+    if(String(m.sideTitle||'').trim()) runs.push({text:m.sideTitle,options:{bold:true,color:C.fix,fontSize:13,breakLine:lines.length>0}});
+    const fs = lines.length>12 ? 10 : 11;
+    lines.forEach((l,i)=> runs.push({text:l,options:{color:C.ink,fontSize:fs,breakLine:i<lines.length-1}}));
+    if(runs.length) s2.addText(runs,{x:10.05,y:1.62,w:2.6,h:5.1,fontFace:FONT,valign:'top',align:'left',margin:0,paraSpaceAfter:(lines.length>12?3:6),isTextBox:true});
+
+    // ---------------- สไลด์ 3: Top 5 / Bottom 5 ----------------
+    const s3 = pres.addSlide();
+    frame(s3,3,'Top 5 / Bottom 5 ตามเส้นทาง');
+    const grp = (slide,x,title,sub,list,color)=>{
+      card(slide,x,1.45,6.0,5.45);
+      slide.addText(title,{x:x+0.25,y:1.58,w:5.5,h:0.35,fontFace:FONT,fontSize:14,bold:true,color:C.ink,margin:0,isTextBox:true});
+      slide.addText(sub,{x:x+0.25,y:1.93,w:5.5,h:0.3,fontFace:FONT,fontSize:10.5,color:C.muted,margin:0,isTextBox:true});
+      if(!list.length){ slide.addText('ไม่มีข้อมูล',{x:x+0.25,y:3,w:5.5,h:0.5,fontFace:FONT,fontSize:12,color:C.muted,margin:0,isTextBox:true}); return; }
+      slide.addChart(pres.charts.BAR,[{name:'เอกสารครบ (%)',labels:list.map(g=>short(g.name,30)+' ('+g.n+')'),values:list.map(g=>g.pct)}],{
+        x:x+0.1,y:2.3,w:5.8,h:4.45,barDir:'bar',catAxisOrientation:'maxMin',barGapWidthPct:45,
+        chartColors:[color],showLegend:false,showValue:true,dataLabelFormatCode:'0.0"%"',dataLabelPosition:'outEnd',
+        dataLabelFontFace:FONT,dataLabelFontSize:11,dataLabelColor:C.ink,
+        catAxisLabelFontFace:FONT,catAxisLabelFontSize:10.5,catAxisLabelColor:C.ink,
+        valAxisHidden:true,valAxisMinVal:0,valAxisMaxVal:110,valGridLine:{style:'none'},catGridLine:{style:'none'}
+      });
+    };
+    grp(s3,0.5,'Top 5 · เส้นทางที่เอกสารครบมากสุด','ร้อยละของรายการเอกสารที่ครบ (TRUE) ต่อทั้งเส้นทาง · (n) = จำนวนสถานี',m.top||[],C.done);
+    grp(s3,6.83,'Bottom 5 · เส้นทางที่ควรเฝ้าระวัง','เอกสารครบน้อยที่สุด ควรเร่งติดตาม',m.bottom||[],C.fix);
     return pres;
   }
   /*PPT-CORE-END*/
@@ -3723,7 +3810,8 @@ h1{letter-spacing:-.01em;}
         rows,
         notes:[0,1,2,3].map(i=> (document.querySelector(`#pptNotes textarea[data-n="${i}"]`)||{value:''}).value),
         sideTitle: document.getElementById('pptSideTitle').value,
-        sideLines: document.getElementById('pptSideText').value.split('\n')
+        sideLines: document.getElementById('pptSideText').value.split('\n'),
+        top: pptModel.top, bottom: pptModel.bottom
       }
     };
   }
