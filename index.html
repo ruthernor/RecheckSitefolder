@@ -2516,7 +2516,7 @@ h1{letter-spacing:-.01em;}
   }
   function fmt(n){ return n.toLocaleString('th-TH'); }
 
-  // ---------- Google Drive auto-update (เปิดหน้า/รีเฟรช + ทุก 15 นาที) ----------
+  // ---------- Google Drive auto-update (เปิดหน้า/รีเฟรช + ตรวจการแก้ไขทุก 30 วินาที + โหลดซ้ำทุก 15 นาทีเป็นตัวสำรอง) ----------
   // ไฟล์ใน Drive: RecheckSitefolder.xlsx (id 1Io9JJ3QnPEKmLAPg8qDZIVlj0uMfcZkH)
   // เบราว์เซอร์ดึงไฟล์ Drive ตรงๆ ไม่ได้ (CORS) จึงต้องผ่าน Google Apps Script ที่ส่งไฟล์กลับเป็น base64 JSON {data: "..."}
   const GDRIVE_PROXY_DEFAULT = 'https://script.google.com/macros/s/AKfycbzyIJ0PxsiY3jlJvXMk-Bi3kYtjPSKoDYQKpad4sVpklp-zzHhzFXI7ywLu9KpZVF8U7g/exec';   // ใส่ URL ของ Apps Script (…/exec) ตรงนี้ หรือกรอกในช่อง "ตั้งค่า Google Drive" ด้านซ้าย
@@ -2528,7 +2528,10 @@ h1{letter-spacing:-.01em;}
     const input = document.getElementById('gdriveUrl');
     const setup = document.getElementById('gdSetup');
     const AUTO_INTERVAL_MS = 15 * 60 * 1000;
+    const META_INTERVAL_MS = 30 * 1000;      // เช็ก "เวลาแก้ไขล่าสุดของไฟล์" (เบามาก ไม่โหลดตัวไฟล์)
     let busy = false;
+    let lastModified = '';                    // เวลาแก้ไขไฟล์ใน Drive ของข้อมูลที่โหลดอยู่ตอนนี้
+    let metaOk = true;                        // false ถ้า Apps Script ยังเป็นเวอร์ชันเก่าที่ไม่รองรับ ?meta=1
 
     function getUrl(){
       let u = '';
@@ -2561,6 +2564,7 @@ h1{letter-spacing:-.01em;}
         if(!res.ok) throw new Error('HTTP ' + res.status);
         const json = await res.json();
         if(!json.data) throw new Error(json.error || 'ไม่พบข้อมูลไฟล์จาก Apps Script');
+        lastModified = json.modified || lastModified;
         const binary = atob(json.data);
         const bytes = new Uint8Array(binary.length);
         for(let i=0;i<binary.length;i++) bytes[i] = binary.charCodeAt(i);
@@ -2568,7 +2572,9 @@ h1{letter-spacing:-.01em;}
         reloadFromData(parsed, 'Google Drive (RecheckSitefolder.xlsx)');
         const ts = new Date().toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'});
         src.className = 'data-source ok';
-        src.textContent = `✓ อัปเดตล่าสุด: ${ts} (${parsed.stations.length} สถานี) · Auto-refresh ทุก 15 นาที` + warnText(parsed);
+        let fm = '';
+        if(lastModified){ const d = new Date(lastModified); if(!isNaN(d)) fm = ' · ไฟล์ใน Drive แก้ไขล่าสุด ' + d.toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'}); }
+        src.textContent = `✓ อัปเดตล่าสุด: ${ts} (${parsed.stations.length} สถานี)${fm} · ตรวจการแก้ไขอัตโนมัติ` + warnText(parsed);
       }catch(err){
         // ถ้าโหลดไม่สำเร็จ ใช้ข้อมูลที่ฝังไว้ต่อไป
         src.className = 'data-source err';
@@ -2580,8 +2586,23 @@ h1{letter-spacing:-.01em;}
       }
     }
 
+    // ตรวจเวลาแก้ไขไฟล์ — โหลดไฟล์จริงเฉพาะเมื่อเวลาเปลี่ยน
+    async function checkMeta(){
+      if(busy || !metaOk || document.hidden) return;
+      const url = getUrl(); if(!url) return;
+      try{
+        const res = await fetch(url + (url.includes('?') ? '&' : '?') + 'meta=1&t=' + Date.now(), {cache:'no-store'});
+        if(!res.ok) return;
+        const json = await res.json();
+        if(json && json.data){ metaOk = false; return; }     // Apps Script ยังไม่ได้อัปเดตเป็นเวอร์ชันที่รองรับ meta → ใช้รอบ 15 นาทีเดิม
+        if(json && json.modified && json.modified !== lastModified) loadFromGDrive(true);
+      }catch(e){}
+    }
+
     btn.addEventListener('click', ()=> loadFromGDrive(false));
     setInterval(()=> loadFromGDrive(true), AUTO_INTERVAL_MS);
+    setInterval(checkMeta, META_INTERVAL_MS);
+    document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) checkMeta(); });
     loadFromGDrive(true);   // โหลดตอนเปิดหน้า / รีเฟรช
   }
 
