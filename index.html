@@ -2532,6 +2532,26 @@ h1{letter-spacing:-.01em;}
     let busy = false;
     let lastModified = '';                    // เวลาแก้ไขไฟล์ใน Drive ของข้อมูลที่โหลดอยู่ตอนนี้
     let metaOk = true;                        // false ถ้า Apps Script ยังเป็นเวอร์ชันเก่าที่ไม่รองรับ ?meta=1
+    // ป้ายสถานะการเฝ้าดูไฟล์ (ให้เห็นว่าระบบตรวจอัตโนมัติอยู่จริงหรือไม่)
+    const watchEl = document.createElement('div');
+    watchEl.id = 'watchStatus';
+    watchEl.style.cssText = 'font-size:11.5px;margin-top:4px;color:var(--text-2);';
+    src.insertAdjacentElement('afterend', watchEl);
+    const hms = d => d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    function setWatch(kind, extra){
+      if(kind==='ok'){
+        let fm = '';
+        if(lastModified){ const d = new Date(lastModified); if(!isNaN(d)) fm = ' · ไฟล์ใน Drive แก้ไขล่าสุด ' + hms(d); }
+        watchEl.style.color = 'var(--go)';
+        watchEl.textContent = '👁 เฝ้าดูไฟล์ใน Drive อัตโนมัติทุก 30 วินาที · ตรวจล่าสุด ' + hms(new Date()) + fm;
+      }else if(kind==='old'){
+        watchEl.style.color = 'var(--warn, #f4b740)';
+        watchEl.textContent = '⚠ Apps Script ยังเป็นเวอร์ชันเก่า (ไม่รองรับตรวจแบบเร็ว) จึงอัปเดตทุก 15 นาทีเท่านั้น — วาง doGet ใหม่ แล้ว Deploy → Manage deployments → New version';
+      }else{
+        watchEl.style.color = 'var(--stop, #e5484d)';
+        watchEl.textContent = '⚠ ตรวจไฟล์ใน Drive ไม่สำเร็จ ' + (extra||'') + ' (จะลองใหม่)';
+      }
+    }
 
     function getUrl(){
       let u = '';
@@ -2575,6 +2595,7 @@ h1{letter-spacing:-.01em;}
         let fm = '';
         if(lastModified){ const d = new Date(lastModified); if(!isNaN(d)) fm = ' · ไฟล์ใน Drive แก้ไขล่าสุด ' + d.toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'}); }
         src.textContent = `✓ อัปเดตล่าสุด: ${ts} (${parsed.stations.length} สถานี)${fm} · ตรวจการแก้ไขอัตโนมัติ` + warnText(parsed);
+        if(metaOk) setWatch('ok');
       }catch(err){
         // ถ้าโหลดไม่สำเร็จ ใช้ข้อมูลที่ฝังไว้ต่อไป
         src.className = 'data-source err';
@@ -2592,11 +2613,14 @@ h1{letter-spacing:-.01em;}
       const url = getUrl(); if(!url) return;
       try{
         const res = await fetch(url + (url.includes('?') ? '&' : '?') + 'meta=1&t=' + Date.now(), {cache:'no-store'});
-        if(!res.ok) return;
+        if(!res.ok){ setWatch('err','(HTTP '+res.status+')'); return; }
         const json = await res.json();
-        if(json && json.data){ metaOk = false; return; }     // Apps Script ยังไม่ได้อัปเดตเป็นเวอร์ชันที่รองรับ meta → ใช้รอบ 15 นาทีเดิม
-        if(json && json.modified && json.modified !== lastModified) loadFromGDrive(true);
-      }catch(e){}
+        if(json && json.data){ metaOk = false; setWatch('old'); return; }     // Apps Script ยังไม่ได้อัปเดตเป็นเวอร์ชันที่รองรับ meta → ใช้รอบ 15 นาทีเดิม
+        if(json && json.modified && json.modified !== lastModified){
+          await loadFromGDrive(true);            // ไฟล์ถูกแก้ → โหลดใหม่ทั้งหมด (render ทุกส่วนใหม่)
+        }
+        setWatch('ok');
+      }catch(e){ setWatch('err', e && e.message ? '('+e.message+')' : ''); }
     }
 
     btn.addEventListener('click', ()=> loadFromGDrive(false));
