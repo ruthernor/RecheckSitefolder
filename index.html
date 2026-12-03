@@ -1480,7 +1480,7 @@ h1{letter-spacing:-.01em;}
 .pv-slide.active .pv-tbl td.hm{animation:pvPop .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s);}
 @keyframes pvPop{from{opacity:0;transform:scale(.6);}to{opacity:1;transform:none;}}
 .pv-side{padding:16px 18px;overflow:hidden;max-height:540px;}
-.pv-side h3{margin:0 0 10px;font-size:15px;font-weight:700;color:#E5484D;line-height:1.4;overflow-wrap:anywhere;}
+.pv-side h3{margin:0 0 10px;font-size:15px;font-weight:700;color:#E5484D;line-height:1.4;overflow-wrap:break-word;}
 .pv-side ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:12.5px;line-height:1.35;overflow-wrap:anywhere;}
 /* top/bottom */
 .pv-two{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:22px;}
@@ -2594,6 +2594,7 @@ h1{letter-spacing:-.01em;}
   // ---------- อ่านคอลัมน์จาก "ชื่อหัวตาราง" แถวที่ 3 (แทรก/ย้ายคอลัมน์ได้ ไม่ต้องแก้โค้ด) ----------
   // เทียบชื่อโดยตัดช่องว่าง/ขึ้นบรรทัดใหม่และไม่สนตัวพิมพ์ใหญ่-เล็ก
   const HEADER_ROW = 3;   // แถวหัวตาราง (แถวที่ 3) — ข้อมูลเริ่มแถวถัดไป
+  const COMMENT_COL = 'BH';   // คอลัมน์คอมเมนต์ (อ่านตามตัวอักษรคอลัมน์ ไม่ใช่ชื่อหัวตาราง) ใช้แสดงในกล่อง Need Support
   const FIELD_HEADERS = {
     idx:      'TOR',
     name:     'Station Name',
@@ -2740,6 +2741,8 @@ h1{letter-spacing:-.01em;}
     if(docCols.length===0) throw new Error('ไม่พบหัวข้อเอกสารในแถวที่ '+HEADER_ROW+' — โครงสร้างไฟล์อาจเปลี่ยนไป');
 
     const get = (row, ci) => (ci>=0 && ci<row.length) ? row[ci] : null;
+    const commentCi = XLSX.utils.decode_col(COMMENT_COL) - range.s.c;   // ชดเชยกรณีช่วงชีตไม่ได้เริ่มที่คอลัมน์ A
+    const cleanComment = v => (v===null||v===undefined) ? '' : String(v).replace(/\s+/g,' ').trim();
     const stations = [];
     for(let r=dataIdx; r<rows.length; r++){
       const row = rows[r];
@@ -2763,6 +2766,7 @@ h1{letter-spacing:-.01em;}
         m10: toDateStr(get(row, F.m10)),
         subcon: normSubcon(get(row, F.subcon)),
         fiber_route: normText(get(row, F.fiber)),
+        comment: cleanComment(get(row, commentCi)),
         chk_tps: toTri(get(row, F.chk)),
         sign_tps: toTri(get(row, F.signTps)),
         sign_srt: toTri(get(row, F.signSrt)),
@@ -3705,7 +3709,11 @@ h1{letter-spacing:-.01em;}
       .sort((a,b)=>b.pct-a.pct);
     const top = groups.slice(0,5);
     const bottom = groups.slice(top.length).slice(-5).reverse();
-    return {rows, top, bottom};
+    // สถานีที่มีคอมเมนต์ใน column BH (เรียงตาม TOR) ไว้แสดงในกล่อง Need Support
+    const support = active.filter(s=> String(s.comment||'').trim()!=='')
+      .sort((a,b)=> pptNum(a.idx)-pptNum(b.idx))
+      .map(s=>({idx:s.idx, name:s.name, comment:String(s.comment).trim()}));
+    return {rows, top, bottom, support};
   }
   const pptNum = v => { const n = parseFloat(String(v==null?'':v).replace(/,/g,'')); return isNaN(n) ? 0 : n; };
   const pptCell = v => { const t = String(v==null?'':v).trim(); return (t===''||pptNum(t)===0&&/^[0-9.,\s-]*$/.test(t)) ? '-' : t; };
@@ -3892,11 +3900,10 @@ h1{letter-spacing:-.01em;}
     const phs = ['เช่น CCIV','เช่น Target 23-27/11/2026','เช่น Target นำส่งงวด 7 จำนวน 74 สถานี','เช่น Target 24/11/2026'];
     $('pptNotes').innerHTML = [0,1,2,3].map(i=>`<textarea data-n="${i}" placeholder="${phs[i]}" style="min-height:110px;">${escapeHtml(pptDraft.notes[i]!==undefined ? pptDraft.notes[i] : defNotes[i])}</textarea>`).join('');
 
-    // กล่องด้านขวา: ค่าเริ่มต้น = สถานี "กำลังแก้ไข" ของงวดที่มีมากที่สุด
-    const top = model.rows.slice().sort((a,b)=>b.fixing-a.fixing)[0];
-    const defTitle = (top && top.fixing>0) ? `งวด ${top.label} Need Support Implementation/Subcontractor Team` : 'Need Support Implementation/Subcontractor Team';
-    const fxl = (top && top.fixing>0) ? top.fixStations.map(s=>`${s.idx!==null&&s.idx!==undefined?s.idx:'-'} ${s.name} ติด Issue (ขาด ${s.miss} เอกสาร)`) : [];
-    const defLines = (fxl.length>10 ? fxl.slice(0,10).concat([`… และอีก ${fxl.length-10} สถานี`]) : fxl).join('\n');
+    // กล่องด้านขวา: หัวข้อคงที่ + รายการ "TOR ชื่อสถานี : คอมเมนต์" จาก column BH
+    const defTitle = 'Need Support Implementation/Subcontractor Team';
+    const defLines = model.support.map(x=>`${x.idx!==null&&x.idx!==undefined?x.idx:'-'} ${x.name} : ${x.comment}`).join('\n');
+    $('pptSideText').placeholder = 'ยังไม่พบคอมเมนต์ใน column BH — โหลดไฟล์ xlsx ล่าสุดจาก Drive แล้วเปิดหน้าต่างนี้ใหม่ หรือพิมพ์เองได้ (1 สถานีต่อบรรทัด)';
     $('pptSideTitle').value = pptDraft.sideTitle!==undefined ? pptDraft.sideTitle : defTitle;
     $('pptSideText').value = pptDraft.sideText!==undefined ? pptDraft.sideText : defLines;
 
@@ -4005,7 +4012,7 @@ h1{letter-spacing:-.01em;}
     const notesRow = `<tr><td></td><td></td>${nt(m.notes[0],C.fix)}${nt(m.notes[1],C.wait)}${nt(m.notes[2],C.ready)}${nt(m.notes[3],C.rail)}<td></td><td></td><td></td></tr>`;
     let lines = (m.sideLines||[]).filter(l=>String(l).trim()!=='');
     if(lines.length>10){ const more=lines.length-9; lines = lines.slice(0,9).concat(['… และอีก '+more+' รายการ']); }
-    const side = `<div class="pv-card pv-side pa" style="--d:.5s"><h3>${e(m.sideTitle||'')}</h3><ul>${lines.map((l,i)=>`<li class="pa" style="--d:${.8+i*.08}s">${e(l)}</li>`).join('')}</ul></div>`;
+    const side = `<div class="pv-card pv-side pa" style="--d:.5s"><h3>${e(m.sideTitle||'').replace(/\//g,'/<wbr>')}</h3><ul>${lines.map((l,i)=>`<li class="pa" style="--d:${.8+i*.08}s">${e(l)}</li>`).join('')}</ul></div>`;
     const head = ['งวด','จำนวน<br>Site Folder','กำลังแก้ไข','รอ ทปษ.<br>ลงนาม','พร้อมนำส่ง<br>รถไฟ','รอ รถไฟลงนาม<br>(เพิ่มเติม)','รถไฟลงนามแล้ว','Scan Site Folder<br>Complete','Target Scan<br>Site Folder'].map(h=>`<th>${h}</th>`).join('');
     const s2 = `<section class="pv-slide">
       <div class="pa pv-eyebrow" style="--d:.05s">EXECUTIVE BRIEFING</div><div class="pa pv-title" style="--d:.12s">สรุปตามงวด · Heatmap (ยิ่งเข้มยิ่งมาก)</div><div class="pv-date pa" style="--d:.2s">${e(m.dateText)}</div>
