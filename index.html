@@ -2099,8 +2099,19 @@ h1{letter-spacing:-.01em;}
     else if(op.t === 'note') b.items[op.k] = {note:String(op.note||'')};
   }
 
+  let pinLastErr = '';
+  function pinHint(err){
+    const m = String((err && err.message) || err || '');
+    if(m==='NOT_JSON') return 'Apps Script ตอบกลับมาไม่ใช่ข้อมูลบอร์ด — สาเหตุที่พบบ่อย: (1) สคริปต์ยังไม่มีฟังก์ชัน doPost (วางโค้ดบอร์ดร่วมไม่ครบ หรือถูกแทนที่หมด) (2) ยังไม่ได้ Deploy เวอร์ชันใหม่ (3) Who has access ไม่ใช่ Anyone';
+    if(/bad token/i.test(m)) return 'รหัส token ในไฟล์ HTML ไม่ตรงกับ PIN_TOKEN ใน Apps Script';
+    if(/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'เชื่อมต่อ Apps Script ไม่ได้ — ออฟไลน์ หรือ Deploy ตั้งสิทธิ์ไม่ใช่ Anyone หรือยังไม่มี doPost';
+    if(/lock/i.test(m)) return 'เซิร์ฟเวอร์กำลังประมวลผลคำขออื่นอยู่ (จะลองใหม่เอง)';
+    if(/HTTP 4|HTTP 5/.test(m)) return 'Apps Script ตอบกลับผิดปกติ ('+m+')';
+    return m || 'ไม่ทราบสาเหตุ';
+  }
   function setPinStatus(kind, msg){
     if(!pinStatusEl) return;
+    if(kind !== 'err') pinLastErr = '';
     if(kind === 'sync'){
       pinStatusEl.textContent = '⟳ กำลังซิงก์บอร์ดร่วม...';
       pinStatusEl.style.background = 'rgba(30,41,59,.88)';
@@ -2110,9 +2121,10 @@ h1{letter-spacing:-.01em;}
       pinStatusEl.style.background = 'rgba(21,128,61,.9)';
       pinStatusEl.title = 'พิน/โน้ตทุกคนเห็นตรงกัน — กดเพื่อซิงก์ทันที';
     }else{
-      pinStatusEl.textContent = '⚠ ซิงก์บอร์ดไม่สำเร็จ — ข้อมูลยังอยู่ในเครื่อง (กดเพื่อลองใหม่)';
+      pinStatusEl.textContent = '⚠ ซิงก์บอร์ดไม่สำเร็จ — ข้อมูลยังอยู่ในเครื่อง (กดเพื่อดูสาเหตุ/ลองใหม่)';
       pinStatusEl.style.background = 'rgba(185,28,28,.92)';
-      pinStatusEl.title = String(msg||'');
+      pinLastErr = String(msg||'');
+      pinStatusEl.title = pinLastErr;
     }
   }
   function refreshPinUI(){
@@ -2155,7 +2167,8 @@ h1{letter-spacing:-.01em;}
         body: JSON.stringify({action:'sync', token:PIN_SYNC_TOKEN, rev: first ? -1 : pinRev, ops})
       });
       if(!res.ok) throw new Error('HTTP ' + res.status);
-      const json = await res.json();
+      let json;
+      try{ json = await res.json(); }catch(e){ throw new Error('NOT_JSON'); }
       if(!json.ok) throw new Error(json.error || 'sync failed');
       pinRev = json.rev;
       if(!json.unchanged){
@@ -2179,7 +2192,7 @@ h1{letter-spacing:-.01em;}
       try{ localStorage.setItem(PIN_SYNC_KEY, JSON.stringify({rev:pinRev, synced:pinSynced})); }catch(e){}
       setPinStatus('ok');
     }catch(err){
-      setPinStatus('err', err && err.message ? err.message : err);
+      setPinStatus('err', pinHint(err));
     }finally{
       pinBusy = false;
       if(pinSynced !== null && pinDiff(pinSynced, pinSnapshot(boards)).length) queuePinSync();
@@ -2195,7 +2208,7 @@ h1{letter-spacing:-.01em;}
     pinStatusEl = document.createElement('div');
     pinStatusEl.id = 'pinSyncBadge';
     pinStatusEl.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:60;font-size:12px;line-height:1.3;padding:5px 12px;border-radius:999px;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer;max-width:80vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
-    pinStatusEl.addEventListener('click', ()=>pinSync());
+    pinStatusEl.addEventListener('click', ()=>{ if(pinLastErr) alert('สาเหตุที่เป็นไปได้:\n' + pinLastErr); pinSync(); });
     document.body.appendChild(pinStatusEl);
     pinInit = true;
     setInterval(()=>{ if(!document.hidden) pinSync(); }, PIN_POLL_MS);
